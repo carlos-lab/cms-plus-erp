@@ -224,42 +224,10 @@ if st.session_state.role == "Admin":
         if st.button("Synchronize Ledger Sheets"):
             st.success("Data synchronised and locked securely in corporate Google Drive.")
 
-# --- CUSTOMER PORTAL ---
-elif st.session_state.role == "Customer":
-    st.header("Client Portal — Portfolio Overview")
-    target_cust = "carlos@hotelgroup.com"
-    my_properties = st.session_state.properties[st.session_state.properties['Cust_ID'] == target_cust]
-    
-    st.subheader("📍 Registered Facility Assets")
-    for _, prop in my_properties.iterrows():
-        with st.expander(f"Facility: {prop['Name']} — {prop['Address']}", expanded=True):
-            prop_assets = st.session_state.equipment[st.session_state.equipment['Prop_ID'] == prop['Prop_ID']]
-            if prop_assets.empty:
-                st.info("No tracked assets at this location.")
-            else:
-                for _, asset in prop_assets.iterrows():
-                    days_left = (asset['Warranty_End'] - date.today()).days
-                    if days_left < 0:
-                        status = "🔴 EXPIRED"
-                    elif days_left < 90:
-                        status = f"🟡 CRITICAL COVERAGE ({days_left} Days Left)"
-                    else:
-                        status = f"🟢 ACTIVE ({days_left} Days Left)"
-                        
-                    c1, c2, c3 = st.columns([2, 1, 1])
-                   st.subheader("🧾 Account Billing & Invoices")
-    my_jobs = st.session_state.jobs[st.session_state.jobs['Cust_ID'] == target_cust]
-    for _, job in my_jobs.iterrows():
-        finances = calculate_advanced_billing(job['Job_ID'])
-        st.write(f"**Work Order:** {job['Job_ID']} | **Description:** {job['Description']}")
-        st.markdown(f"**Total Amount:** `${finances['Total']:.2f}` *(Base: ${finances['Base']:.2f} \vert{} Fees:${finances['CC_Fee'] + finances['Late_Fee']:.2f})*")
-        st.caption(f"Status: **{job['Payment_Status']}**")
-        st.info(INVOICE_ADDENDUM)
-        st.write("---")
-        st.caption(f"Status: **{job['Payment_Status']}**")
-        st.info(INVOICE_ADDENDUM)
-        st.write("---")
-
+File "/mount/src/cms-plus-erp/app.py", line 250
+                     st.subheader("🧾 Account Billing & Invoices")
+                                                                 ^
+IndentationError: unindent does not match any outer indentation level
 # --- TECHNICIAN PORTAL ---
 elif st.session_state.role == "Tech":
     st.header("🛠️ Repair Hero — Field Diagnostics")
