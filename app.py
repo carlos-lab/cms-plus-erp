@@ -250,8 +250,6 @@ elif st.session_state.role == "Customer":
                     c1.write(f"**{asset['Name']}** ({asset['Brand']} {asset['Model']})")
                     c2.write(f"Provider: *{asset['Provider']}*")
                     c3.write(f"Warranty Status: **{status}**")
-                    st.write("---")
-                    
     st.subheader("🧾 Account Billing & Invoices")
     my_jobs = st.session_state.jobs[st.session_state.jobs['Cust_ID'] == target_cust]
     for _, job in my_jobs.iterrows():
@@ -261,7 +259,6 @@ elif st.session_state.role == "Customer":
         st.caption(f"Status: **{job['Payment_Status']}**")
         st.info(INVOICE_ADDENDUM)
         st.write("---")
-    my_jobs = st.session_state.jobs[st.session_state.jobs['Cust_ID'] == target_cust]
     for _, job in my_jobs.iterrows():
         finances = calculate_advanced_billing(job['Job_ID'])
         st.write(f"**Work Order:** {job['Job_ID']} | **Description:** {job['Description']}")
