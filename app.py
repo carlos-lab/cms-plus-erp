@@ -257,6 +257,14 @@ elif st.session_state.role == "Customer":
     for _, job in my_jobs.iterrows():
         finances = calculate_advanced_billing(job['Job_ID'])
         st.write(f"**Work Order:** {job['Job_ID']} | **Description:** {job['Description']}")
+        st.markdown(f"**Total Amount:** `${finances['Total']:.2f}` *(Base: ${finances['Base']:.2f} \vert{} Fees:${finances['CC_Fee'] + finances['Late_Fee']:.2f})*")
+        st.caption(f"Status: **{job['Payment_Status']}**")
+        st.info(INVOICE_ADDENDUM)
+        st.write("---")
+    my_jobs = st.session_state.jobs[st.session_state.jobs['Cust_ID'] == target_cust]
+    for _, job in my_jobs.iterrows():
+        finances = calculate_advanced_billing(job['Job_ID'])
+        st.write(f"**Work Order:** {job['Job_ID']} | **Description:** {job['Description']}")
        st.markdown(f"**Total Amount:** `${finances['Total']:.2f}` *(Base: ${finances['Base']:.2f} \vert{} Fees:${finances['CC_Fee'] + finances['Late_Fee']:.2f})*")
         st.caption(f"Status: **{job['Payment_Status']}**")
         st.info(INVOICE_ADDENDUM)
