@@ -247,29 +247,15 @@ elif st.session_state.role == "Customer":
                         status = f"🟢 ACTIVE ({days_left} Days Left)"
                         
                     c1, c2, c3 = st.columns([2, 1, 1])
-                    c1.write(f"**{asset['Name']}** ({asset['Brand']} {asset['Model']})")
-                    c2.write(f"Provider: *{asset['Provider']}*")
-                    c3.write(f"Warranty Status: **{status}**")
-                    st.write("---")
-                    
-    st.subheader("🧾 Account Billing & Invoices")
+              st.subheader("🧾 Account Billing & Invoices")
     my_jobs = st.session_state.jobs[st.session_state.jobs['Cust_ID'] == target_cust]
     for _, job in my_jobs.iterrows():
         finances = calculate_advanced_billing(job['Job_ID'])
-        st.write(f"**Work Order:** {job['Job_ID']} | **Description:** {job['Description']}")
-        st.markdown(f"**Total Amount:** `${finances['Total']:.2f}` *(Base: ${finances['Base']:.2f} \vert{} Fees:${finances['CC_Fee'] + finances['Late_Fee']:.2f})*")
+        st.write(f"Work Order: {job['Job_ID']} - Description: {job['Description']}")
+        st.markdown(f"**Total Amount:** ${finances['Total']:.2f} (Base: ${finances['Base']:.2f} - Fees: ${finances['CC_Fee'] + finances['Late_Fee']:.2f})")
         st.caption(f"Status: **{job['Payment_Status']}**")
         st.info(INVOICE_ADDENDUM)
         st.write("---")
-
-# --- TECHNICIAN PORTAL ---
-elif st.session_state.role == "Tech":
-    st.header("🛠️ Repair Hero — Field Diagnostics")
-    job_sel = st.selectbox("Active Work Order Location:", st.session_state.jobs['Job_ID'].tolist())
-    camera_scan = st.camera_input("Capture Asset Serial Plate or Fault Screen")
-    vocal_notes = st.text_input("Diagnostic Notes:")
-    
-    if camera_scan and vocal_notes:
         with st.spinner("Analyzing diagnostic input..."):
             field_img = Image.open(camera_scan)
             tech_prompt = f"Analyze image and note: '{vocal_notes}'. Provide commercial repair steps, safety rules, and replacement parts advice."
