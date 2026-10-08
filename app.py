@@ -14,12 +14,14 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Initialize Gemini Client
+# New Google GenAI SDK
+from google import genai
+
 try:
-    genai.configure(api_key=st.secrets["gemini"]["api_key"])
-    model = genai.GenerativeModel('gemini-1.5-flash')
+    client = genai.Client(api_key=st.secrets["gemini"]["api_key"])
 except Exception as e:
     st.error("🚨 Configuration Error: Gemini API Key missing or invalid in Streamlit Secrets.")
+
 
 # Legal & Policy Disclosures
 INVOICE_ADDENDUM = """
