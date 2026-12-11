@@ -1,6 +1,7 @@
 import streamlit as st
 import pandas as pd
 from google import genai
+from google.genai.errors import ClientError
 from datetime import datetime, date, timedelta
 from PIL import Image
 
@@ -17,9 +18,37 @@ st.set_page_config(
 # Initialize Unified Google GenAI Client
 client = None
 try:
-    client = genai.Client(api_key=st.secrets["gemini"]["api_key"])
+    api_key = st.secrets["gemini"]["api_key"].strip()
+    client = genai.Client(api_key=api_key)
 except Exception:
     st.error("🚨 Configuration Error: Gemini API Key missing or invalid in Streamlit Secrets.")
+
+def run_gemini(contents):
+    """Calls Gemini with automatic model fallback and clean error reporting."""
+    if not client:
+        st.error("🚨 Gemini API client is not initialized. Check Streamlit Secrets.")
+        return None
+    for model_name in ["gemini-2.5-flash", "gemini-2.0-flash"]:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=contents
+            )
+            return response.text
+        except ClientError as e:
+            if e.code in (400, 404) and model_name == "gemini-2.5-flash":
+                continue
+            if e.code == 400 or e.code == 403:
+                st.error(f"🔑 API Key / Permission Error (HTTP {e.code}): Verify your Gemini API key in Streamlit Secrets and ensure Generative Language API is enabled.")
+            elif e.code == 429:
+                st.warning("⏳ Rate limit reached (HTTP 429). Wait 30 seconds and try again.")
+            else:
+                st.error(f"⚠️ Gemini API Error (HTTP {e.code}): {e.message}")
+            return None
+        except Exception as e:
+            st.error(f"⚠️ Unexpected AI Error: {str(e)}")
+            return None
+    return None
 
 # Legal & Policy Disclosures
 INVOICE_ADDENDUM = """
@@ -148,12 +177,16 @@ st.sidebar.write(f"**Role:** {st.session_state.role}")
 if st.session_state.role == "Admin":
     with st.sidebar.expander("🛠️ AI Dynamic Strategy Engine", expanded=False):
         instruction = st.text_area("Direct AI to update app logic:")
-        if st.button("Update Strategy Rules") and client:
-            with st.spinner("Updating logic..."):
-                prompt = f"Current Strategy: {st.session_state.system_strategy}. Update it based on this instruction: {instruction}. Return ONLY the updated strategy string."
-                response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
-                st.session_state.system_strategy = response.text
-                st.success("System strategy updated.")
+        if st.button("Update Strategy Rules"):
+            if not instruction.strip():
+                st.warning("Enter an instruction before updating.")
+            else:
+                with st.spinner("Updating logic..."):
+                    prompt = f"Current Strategy: {st.session_state.system_strategy}. Update it based on this instruction: {instruction}. Return ONLY the updated strategy string."
+                    updated_text = run_gemini(prompt)
+                    if updated_text:
+                        st.session_state.system_strategy = updated_text
+                        st.success("System strategy updated.")
 
 if st.sidebar.button("Log Out"):
     del st.session_state.auth
@@ -190,11 +223,15 @@ if st.session_state.role == "Admin":
     elif menu == "🏢 Smart Dispatch Engine":
         st.header("AI Proposal Generator")
         scope = st.text_area("Scope Description:", placeholder="e.g., Rooftop AC unit diagnostics for hotel lobby...")
-        if st.button("Generate Proposal") and client:
-            with st.spinner("Formulating proposal..."):
-                bid_prompt = f"Strategy: {st.session_state.system_strategy}. Build a formal commercial proposal for: {scope}. Include pricing and append the legal addendum."
-                response = client.models.generate_content(model="gemini-2.5-flash", contents=bid_prompt)
-                st.markdown(response.text)
+        if st.button("Generate Proposal"):
+            if not scope.strip():
+                st.warning("Enter a scope description first.")
+            else:
+                with st.spinner("Formulating proposal..."):
+                    bid_prompt = f"Strategy: {st.session_state.system_strategy}. Build a formal commercial proposal for: {scope}. Include pricing and append the legal addendum."
+                    proposal_text = run_gemini(bid_prompt)
+                    if proposal_text:
+                        st.markdown(proposal_text)
                 
     elif menu == "🏨 Assets & Locations":
         st.header("Asset Registry & Location Management")
@@ -271,10 +308,11 @@ elif st.session_state.role == "Tech":
     camera_scan = st.camera_input("Capture Asset Serial Plate or Fault Screen")
     vocal_notes = st.text_input("Diagnostic Notes:")
     
-    if camera_scan and vocal_notes and client:
+    if camera_scan and vocal_notes:
         with st.spinner("Analyzing diagnostic input..."):
             field_img = Image.open(camera_scan)
             tech_prompt = f"Analyze image and note: '{vocal_notes}'. Provide commercial repair steps, safety rules, and replacement parts advice."
-            response = client.models.generate_content(model="gemini-2.5-flash", contents=[tech_prompt, field_img])
-            st.markdown("### 📋 AI Diagnostic Feedback")
-            st.markdown(response.text)
+            ai_guidance = run_gemini([tech_prompt, field_img])
+            if ai_guidance:
+                st.markdown("### 📋 AI Diagnostic Feedback")
+                st.markdown(ai_guidance)
