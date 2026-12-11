@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-import google.generativeai as genai
+from google import genai
 from datetime import datetime, date, timedelta
 from PIL import Image
 
@@ -14,14 +14,12 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# New Google GenAI SDK
-client = genai.Client(api_key=st.secrets["gemini"]["api_key"])
-
+# Initialize Unified Google GenAI Client
+client = None
 try:
     client = genai.Client(api_key=st.secrets["gemini"]["api_key"])
-except Exception as e:
+except Exception:
     st.error("🚨 Configuration Error: Gemini API Key missing or invalid in Streamlit Secrets.")
-
 
 # Legal & Policy Disclosures
 INVOICE_ADDENDUM = """
@@ -40,7 +38,7 @@ if 'system_strategy' not in st.session_state:
     Target Region: San Antonio / South Texas / I-35 Corridor.
     Focus Verticals: Commercial Hospitality & HIPAA-Compliant Medical Facilities.
     Base Pricing Model: 35% standard markup on all materials.
-    Summer Surge Policy: Active. Mechanical/HVAC base labor rate set to $145/hr.
+    Current Labor Rate Policy: Autumn/Winter commercial base labor rate set to $125/hr ($145/hr Summer Surge, $165/hr Holiday Emergency).
     Late Fee Policy: Active after 72 hours (3 days) post-due date. Rate is $50 flat or 5% of invoice, whichever is greater.
     Transaction Rules: Pass-through 2.9% + $0.30 credit card processing fee. $35 fee for returned checks or cancellations.
     """
@@ -67,7 +65,7 @@ def init_mock_data():
     if 'jobs' not in st.session_state:
         today = date.today()
         st.session_state.jobs = pd.DataFrame([
-            {"Job_ID": "J2001", "Cust_ID": "carlos@hotelgroup.com", "Prop_ID": "P001", "Asset_ID": "A101", "Description": "Emergency compressor diagnostics under heat surge", "Revenue": 450.00, "Scheduled_Date": today - timedelta(days=5), "Status": "Completed", "Payment_Status": "Unpaid"},
+            {"Job_ID": "J2001", "Cust_ID": "carlos@hotelgroup.com", "Prop_ID": "P001", "Asset_ID": "A101", "Description": "Emergency compressor diagnostics under surge", "Revenue": 450.00, "Scheduled_Date": today - timedelta(days=5), "Status": "Completed", "Payment_Status": "Unpaid"},
             {"Job_ID": "J2002", "Cust_ID": "admin@medclinic.org", "Prop_ID": "P003", "Asset_ID": "A103", "Description": "HIPAA Zone monthly air filtration compliance sweep", "Revenue": 300.00, "Scheduled_Date": today - timedelta(days=1), "Status": "Completed", "Payment_Status": "Paid"}
         ])
 
@@ -120,7 +118,7 @@ if 'auth' not in st.session_state:
                 st.session_state.role = "Admin"
                 st.session_state.user = "Carlos (CEO)"
                 st.rerun()
-            elif "tech" in username:
+            elif "tech" in username.lower():
                 st.session_state.auth = True
                 st.session_state.role = "Tech"
                 st.session_state.user = username
@@ -150,10 +148,11 @@ st.sidebar.write(f"**Role:** {st.session_state.role}")
 if st.session_state.role == "Admin":
     with st.sidebar.expander("🛠️ AI Dynamic Strategy Engine", expanded=False):
         instruction = st.text_area("Direct AI to update app logic:")
-        if st.button("Update Strategy Rules"):
+        if st.button("Update Strategy Rules") and client:
             with st.spinner("Updating logic..."):
                 prompt = f"Current Strategy: {st.session_state.system_strategy}. Update it based on this instruction: {instruction}. Return ONLY the updated strategy string."
-                st.session_state.system_strategy = model.generate_content(prompt).text
+                response = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
+                st.session_state.system_strategy = response.text
                 st.success("System strategy updated.")
 
 if st.sidebar.button("Log Out"):
@@ -191,10 +190,11 @@ if st.session_state.role == "Admin":
     elif menu == "🏢 Smart Dispatch Engine":
         st.header("AI Proposal Generator")
         scope = st.text_area("Scope Description:", placeholder="e.g., Rooftop AC unit diagnostics for hotel lobby...")
-        if st.button("Generate Proposal"):
+        if st.button("Generate Proposal") and client:
             with st.spinner("Formulating proposal..."):
                 bid_prompt = f"Strategy: {st.session_state.system_strategy}. Build a formal commercial proposal for: {scope}. Include pricing and append the legal addendum."
-                st.markdown(model.generate_content(bid_prompt).text)
+                response = client.models.generate_content(model="gemini-2.5-flash", contents=bid_prompt)
+                st.markdown(response.text)
                 
     elif menu == "🏨 Assets & Locations":
         st.header("Asset Registry & Location Management")
@@ -224,7 +224,7 @@ if st.session_state.role == "Admin":
         st.header("Google Workspace Synchronization")
         st.write("Target Corporate Drive: `carlos@cleaningsolutionsplus.com`")
         if st.button("Synchronize Ledger Sheets"):
-            st.success("Data synchronised and locked securely in corporate Google Drive.")
+            st.success("Data synchronized and locked securely in corporate Google Drive.")
 
 # --- CUSTOMER PORTAL ---
 elif st.session_state.role == "Customer":
@@ -259,7 +259,7 @@ elif st.session_state.role == "Customer":
     for _, job in my_jobs.iterrows():
         finances = calculate_advanced_billing(job['Job_ID'])
         st.write(f"Work Order: {job['Job_ID']} - Description: {job['Description']}")
-        st.markdown(f"**Total Amount:** ${finances['Total']:.2f} (Base: ${finances['Base']:.2f} - Fees:${finances['CC_Fee'] + finances['Late_Fee']:.2f})")
+        st.markdown(f"**Total Amount:** ${finances['Total']:.2f} (Base: ${finances['Base']:.2f} - Fees: ${finances['CC_Fee'] + finances['Late_Fee']:.2f})")
         st.caption(f"Status: **{job['Payment_Status']}**")
         st.info(INVOICE_ADDENDUM)
         st.write("---")
@@ -271,10 +271,10 @@ elif st.session_state.role == "Tech":
     camera_scan = st.camera_input("Capture Asset Serial Plate or Fault Screen")
     vocal_notes = st.text_input("Diagnostic Notes:")
     
-    if camera_scan and vocal_notes:
+    if camera_scan and vocal_notes and client:
         with st.spinner("Analyzing diagnostic input..."):
             field_img = Image.open(camera_scan)
             tech_prompt = f"Analyze image and note: '{vocal_notes}'. Provide commercial repair steps, safety rules, and replacement parts advice."
-            ai_guidance = model.generate_content([tech_prompt, field_img]).text
+            response = client.models.generate_content(model="gemini-2.5-flash", contents=[tech_prompt, field_img])
             st.markdown("### 📋 AI Diagnostic Feedback")
-            st.markdown(ai_guidance)
+            st.markdown(response.text)
