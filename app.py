@@ -15,7 +15,7 @@ st.set_page_config(
 )
 
 # New Google GenAI SDK
-from google import genai
+client = genai.Client(api_key=st.secrets["gemini"]["api_key"])
 
 try:
     client = genai.Client(api_key=st.secrets["gemini"]["api_key"])
