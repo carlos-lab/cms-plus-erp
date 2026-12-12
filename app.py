@@ -17,14 +17,15 @@ st.set_page_config(
 
 # Initialize Unified Google GenAI Client
 client = None
+loaded_key = ""
 try:
-    api_key = st.secrets["gemini"]["api_key"].strip()
-    client = genai.Client(api_key=api_key)
-except Exception:
-    st.error("🚨 Configuration Error: Gemini API Key missing or invalid in Streamlit Secrets.")
+    loaded_key = str(st.secrets["gemini"]["api_key"]).strip()
+    client = genai.Client(api_key=loaded_key)
+except Exception as e:
+    st.error(f"🚨 Secrets Load Error: {e}")
 
 def run_gemini(contents):
-    """Calls Gemini with automatic model fallback and clean error reporting."""
+    """Calls Gemini with automatic model fallback and exact error diagnostics."""
     if not client:
         st.error("🚨 Gemini API client is not initialized. Check Streamlit Secrets.")
         return None
@@ -38,11 +39,13 @@ def run_gemini(contents):
         except ClientError as e:
             if e.code in (400, 404) and model_name == "gemini-2.5-flash":
                 continue
-            if e.code == 400 or e.code == 403:
-                st.error(f"🔑 API Key / Permission Error (HTTP {e.code}): Verify your Gemini API key in Streamlit Secrets and ensure Generative Language API is enabled.")
-            elif e.code == 429:
-                st.warning("⏳ Rate limit reached (HTTP 429). Wait 30 seconds and try again.")
-            else:
+            key_preview = f"{loaded_key[:6]}...{loaded_key[-4:]} (len={len(loaded_key)})" if len(loaded_key) >= 10 else f"len={len(loaded_key)}"
+            st.error(f"🔑 HTTP {e.code} | Key: `{key_preview}` | Google Reason: {e.message}")
+            return None
+        except Exception as e:
+            st.error(f"⚠️ Unexpected AI Error: {str(e)}")
+            return None
+    return None
                 st.error(f"⚠️ Gemini API Error (HTTP {e.code}): {e.message}")
             return None
         except Exception as e:
