@@ -46,12 +46,6 @@ def run_gemini(contents):
             st.error(f"⚠️ Unexpected AI Error: {str(e)}")
             return None
     return None
-                st.error(f"⚠️ Gemini API Error (HTTP {e.code}): {e.message}")
-            return None
-        except Exception as e:
-            st.error(f"⚠️ Unexpected AI Error: {str(e)}")
-            return None
-    return None
 
 # Legal & Policy Disclosures
 INVOICE_ADDENDUM = """
