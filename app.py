@@ -6,35 +6,55 @@ from datetime import datetime, date, timedelta
 from PIL import Image
 
 # =====================================================================
-# 1. CORE CONFIGURATION & BRANDING
+# 1. CORE CONFIGURATION & ADAPTIVE BRANDING
 # =====================================================================
 st.set_page_config(
-    page_title="CMS Plus - Enterprise Resource Planning",
-    page_icon="💎",
+    page_title="CMS Plus App",
+    page_icon="🛡️",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# Custom Industrial Navy & Gold Styling
+# Adaptive Light & Dark Display Styling (Midnight Navy + Amber Gold)
 st.markdown("""
 <style>
-    .stApp { background-color: #f8fafc; }
-    [data-testid="stSidebar"] { background-color: #002147; color: #ffffff; }
-    [data-testid="stSidebar"] * { color: #ffffff !important; }
-    [data-testid="stSidebar"] textarea, [data-testid="stSidebar"] input {
-        color: #0f172a !important;
-        background-color: #ffffff !important;
+    /* Adaptive Sidebar */
+    [data-testid="stSidebar"] {
+        background-color: #0B192C;
+        color: #F8FAFC;
+        border-right: 1px solid rgba(245, 158, 11, 0.25);
     }
+    [data-testid="stSidebar"] * {
+        color: #F8FAFC !important;
+    }
+    [data-testid="stSidebar"] textarea,
+    [data-testid="stSidebar"] input {
+        color: #0F172A !important;
+        background-color: #F8FAFC !important;
+        border-radius: 6px !important;
+    }
+
+    /* High-Contrast Amber Gold Action Buttons (Works in Light & Dark Mode) */
     .stButton > button {
-        background-color: #FF9900;
-        color: #002147;
-        font-weight: 700;
-        border: none;
-        border-radius: 6px;
+        background-color: #F59E0B !important;
+        color: #0B192C !important;
+        font-weight: 700 !important;
+        border: none !important;
+        border-radius: 8px !important;
+        padding: 0.5rem 1.1rem !important;
+        transition: all 0.2s ease !important;
     }
     .stButton > button:hover {
-        background-color: #e68a00;
-        color: #001a38;
+        background-color: #D97706 !important;
+        color: #FFFFFF !important;
+    }
+
+    /* Clean Metric Cards Across Both Themes */
+    [data-testid="stMetric"] {
+        background-color: rgba(15, 23, 42, 0.04);
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        padding: 14px 16px;
+        border-radius: 10px;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -93,14 +113,14 @@ if 'system_strategy' not in st.session_state:
     """
 
 # =====================================================================
-# 3. DATABASE INITIALIZATION
+# 3. DATABASE INITIALIZATION (Privacy-Safe Client IDs)
 # =====================================================================
 def init_mock_data():
     if 'properties' not in st.session_state:
         st.session_state.properties = pd.DataFrame([
-            {"Prop_ID": "P001", "Cust_ID": "carlos@hotelgroup.com", "Name": "Holiday Inn Downtown", "Address": "318 W César E Chávez Blvd, San Antonio, TX", "Vertical": "Hospitality"},
-            {"Prop_ID": "P002", "Cust_ID": "carlos@hotelgroup.com", "Name": "Holiday Inn North Loop", "Address": "19280 Redland Rd, San Antonio, TX", "Vertical": "Hospitality"},
-            {"Prop_ID": "P003", "Cust_ID": "admin@medclinic.org", "Name": "Alamo Heights Medical Plaza", "Address": "4242 Broadway, San Antonio, TX", "Vertical": "Medical (HIPAA Restricted)"}
+            {"Prop_ID": "P001", "Client_Code": "ACCT-HOSP-01", "Name": "Downtown Convention Hotel", "Address": "318 W César E Chávez Blvd, San Antonio, TX", "Vertical": "Hospitality"},
+            {"Prop_ID": "P002", "Client_Code": "ACCT-HOSP-01", "Name": "North Loop Executive Suites", "Address": "19280 Redland Rd, San Antonio, TX", "Vertical": "Hospitality"},
+            {"Prop_ID": "P003", "Client_Code": "ACCT-MED-02", "Name": "Alamo Heights Medical Plaza", "Address": "4242 Broadway, San Antonio, TX", "Vertical": "Medical (HIPAA Restricted)"}
         ])
     
     if 'equipment' not in st.session_state:
@@ -114,8 +134,8 @@ def init_mock_data():
     if 'jobs' not in st.session_state:
         today = date.today()
         st.session_state.jobs = pd.DataFrame([
-            {"Job_ID": "J2001", "Cust_ID": "carlos@hotelgroup.com", "Prop_ID": "P001", "Asset_ID": "A101", "Description": "Emergency compressor diagnostics under surge", "Revenue": 450.00, "Scheduled_Date": today - timedelta(days=5), "Status": "Completed", "Payment_Status": "Unpaid"},
-            {"Job_ID": "J2002", "Cust_ID": "admin@medclinic.org", "Prop_ID": "P003", "Asset_ID": "A103", "Description": "HIPAA Zone monthly air filtration compliance sweep", "Revenue": 300.00, "Scheduled_Date": today - timedelta(days=1), "Status": "Completed", "Payment_Status": "Paid"}
+            {"Job_ID": "J2001", "Client_Code": "ACCT-HOSP-01", "Prop_ID": "P001", "Asset_ID": "A101", "Description": "Emergency compressor diagnostics under surge", "Revenue": 450.00, "Scheduled_Date": today - timedelta(days=5), "Status": "Completed", "Payment_Status": "Unpaid"},
+            {"Job_ID": "J2002", "Client_Code": "ACCT-MED-02", "Prop_ID": "P003", "Asset_ID": "A103", "Description": "HIPAA Zone monthly air filtration compliance sweep", "Revenue": 300.00, "Scheduled_Date": today - timedelta(days=1), "Status": "Completed", "Payment_Status": "Paid"}
         ])
 
 init_mock_data()
@@ -150,59 +170,80 @@ def calculate_advanced_billing(job_id):
         return {"Base": 0.0, "CC_Fee": 0.0, "Late_Fee": 0.0, "Total": 0.0, "Days_Overdue": 0}
 
 # =====================================================================
-# 5. USER AUTHENTICATION GATEWAY
+# 5. USER AUTHENTICATION GATEWAY (Clean Empty Fields)
 # =====================================================================
 if 'auth' not in st.session_state:
-    st.title("💎 Cleaning & Maintenance Solutions Plus LLC")
-    st.subheader("Enterprise Resource Planning Portal — Clean by Design. Maintained for Life.")
+    st.title("🛡️ Cleaning & Maintenance Solutions Plus LLC")
+    st.subheader("CMS Plus App — Clean by Design. Maintained for Life.")
     st.markdown("[🌐 Return to Public Website (www.cleaningsolutionsplus.com)](https://www.cleaningsolutionsplus.com)")
     
     t1, t2 = st.tabs(["🔒 Secure Login", "📝 Register New Account"])
     with t1:
-        username = st.text_input("Corporate Email Address", placeholder="carlos@cleaningsolutionsplus.com")
-        password = st.text_input("Password", type="password")
+        username = st.text_input(
+            "Corporate Email Address",
+            value="",
+            placeholder="Enter your work email address",
+            autocomplete="off"
+        )
+        password = st.text_input(
+            "Password",
+            value="",
+            type="password",
+            placeholder="Enter your password",
+            autocomplete="off"
+        )
         
         if st.button("Authenticate Dashboard"):
             clean_user = username.strip().lower()
-            if clean_user in ("carlos@cleaningsolutionsplus.com", "carlos"):
+            # Match executive admin without exposing personal email in UI
+            if clean_user.endswith("@cleaningsolutionsplus.com") and not clean_user.startswith("tech"):
                 st.session_state.auth = True
                 st.session_state.role = "Admin"
-                st.session_state.user = "Carlos (CEO)"
+                st.session_state.user = "Executive Admin"
                 st.rerun()
             elif "tech" in clean_user:
                 st.session_state.auth = True
                 st.session_state.role = "Tech"
-                st.session_state.user = username.strip()
+                st.session_state.user = "Field Technician"
                 st.rerun()
-            elif len(clean_user) > 0:
+            elif "@" in clean_user and len(clean_user) > 3:
                 st.session_state.auth = True
                 st.session_state.role = "Customer"
-                st.session_state.user = username.strip()
+                st.session_state.user = clean_user
                 st.rerun()
             else:
-                st.error("Please enter a corporate email address.")
+                st.error("Please enter a valid corporate email address.")
     with t2:
         st.info("Registrations submit legally binding agreements to our Workspace database.")
-        reg_email = st.text_input("Company Email for Registration")
+        reg_email = st.text_input(
+            "Company Email for Registration",
+            value="",
+            placeholder="name@company.com",
+            autocomplete="off"
+        )
         reg_agree = st.checkbox("I agree to the Strategic Service Addendum (Warranty & Labor Policies).")
         if st.button("Submit Registration"):
-            if reg_agree and reg_email.strip():
+            if reg_agree and "@" in reg_email.strip():
                 st.success("Account queued for Admin verification.")
             else:
-                st.warning("Enter your company email and accept the Strategic Service Addendum.")
+                st.warning("Enter a valid company email and accept the Strategic Service Addendum.")
     st.stop()
 
 # =====================================================================
 # 6. NAVIGATION & SIDEBAR CONTROLS
 # =====================================================================
-st.sidebar.title("💎 CMS Plus Control Panel")
-st.sidebar.write(f"**User:** {st.session_state.user}")
+st.sidebar.title("🛡️ CMS Plus App")
+st.sidebar.write(f"**Session:** {st.session_state.user}")
 st.sidebar.write(f"**Role:** {st.session_state.role}")
 st.sidebar.caption(f"AI Engine: `{ACTIVE_MODEL}`")
 
 if st.session_state.role == "Admin":
     with st.sidebar.expander("🛠️ AI Dynamic Strategy Engine", expanded=False):
-        instruction = st.text_area("Direct AI to update app logic:", placeholder="e.g., Set winter emergency callout minimum to 2 hours")
+        instruction = st.text_area(
+            "Direct AI to update app logic:",
+            value="",
+            placeholder="e.g., Set winter emergency callout minimum to 2 hours"
+        )
         if st.button("Update Strategy Rules"):
             if not instruction.strip():
                 st.warning("Enter an instruction before updating.")
@@ -247,7 +288,7 @@ if st.session_state.role == "Admin":
         else:
             for _, row in unpaid_jobs.iterrows():
                 finances = calculate_advanced_billing(row['Job_ID'])
-                st.error(f"Work Order: {row['Job_ID']} | Client: {row['Cust_ID']} | Scheduled: {row['Scheduled_Date']}")
+                st.error(f"Work Order: {row['Job_ID']} | Account: {row['Client_Code']} | Scheduled: {row['Scheduled_Date']}")
                 c1, c2, c3, c4 = st.columns(4)
                 c1.metric("Base Invoice", f"${finances['Base']:.2f}")
                 c2.metric("CC Fee (2.9%+$0.30)", f"${finances['CC_Fee']:.2f}")
@@ -257,7 +298,11 @@ if st.session_state.role == "Admin":
 
     elif menu == "🏢 Smart Dispatch Engine":
         st.header("AI Commercial Proposal Generator")
-        scope = st.text_area("Scope Description:", placeholder="e.g., Rooftop AC unit diagnostics and igniter replacement for hotel lobby...")
+        scope = st.text_area(
+            "Scope Description:",
+            value="",
+            placeholder="Describe commercial HVAC, mechanical, or facility scope..."
+        )
         if st.button("Generate Proposal"):
             if not scope.strip():
                 st.warning("Enter a scope description first.")
@@ -274,13 +319,13 @@ if st.session_state.role == "Admin":
                 
     elif menu == "🏨 Assets & Locations":
         st.header("Asset Registry & Location Management")
-        with st.form("add_asset_form"):
+        with st.form("add_asset_form", clear_on_submit=True):
             st.write("**Register Equipment Asset**")
             p_id = st.selectbox("Property Location", st.session_state.properties['Prop_ID'].tolist())
-            a_name = st.text_input("Asset Name")
-            a_brand = st.text_input("Brand")
-            a_model = st.text_input("Model Number")
-            a_serial = st.text_input("Serial Number")
+            a_name = st.text_input("Asset Name", placeholder="e.g., Main Rooftop Chiller")
+            a_brand = st.text_input("Brand", placeholder="e.g., Carrier")
+            a_model = st.text_input("Model Number", placeholder="e.g., 48TC")
+            a_serial = st.text_input("Serial Number", placeholder="Enter serial number")
             a_provider = st.selectbox("Provider", ["CMS Plus LLC (New Installation)", "Pre-existing / Third Party"])
             a_warranty = st.date_input("Warranty Expiration Date")
             
@@ -301,21 +346,17 @@ if st.session_state.role == "Admin":
 
     elif menu == "🔄 Cloud Workspace Sync":
         st.header("Google Workspace Synchronization")
-        st.write("Target Corporate Drive: `carlos@cleaningsolutionsplus.com`")
+        st.write("Target Organization: **Cleaning & Maintenance Solutions Plus LLC**")
         if st.button("Synchronize Ledger Sheets"):
             st.success("Data synchronized and locked securely in corporate Google Drive.")
 
 # --- CUSTOMER PORTAL ---
 elif st.session_state.role == "Customer":
     st.header("Client Portal — Portfolio Overview")
-    user_lower = st.session_state.user.lower()
-    if user_lower in st.session_state.properties['Cust_ID'].str.lower().values:
-        target_cust = user_lower
-    else:
-        target_cust = "carlos@hotelgroup.com"
-        st.caption(f"Showing portfolio view for `{target_cust}`")
+    target_acct = "ACCT-HOSP-01"
+    st.caption(f"Active Portfolio Account: `{target_acct}`")
         
-    my_properties = st.session_state.properties[st.session_state.properties['Cust_ID'].str.lower() == target_cust]
+    my_properties = st.session_state.properties[st.session_state.properties['Client_Code'] == target_acct]
     
     st.subheader("📍 Registered Facility Assets")
     for _, prop in my_properties.iterrows():
@@ -340,7 +381,7 @@ elif st.session_state.role == "Customer":
                     st.write("---")
                     
     st.subheader("🧾 Account Billing & Invoices")
-    my_jobs = st.session_state.jobs[st.session_state.jobs['Cust_ID'].str.lower() == target_cust]
+    my_jobs = st.session_state.jobs[st.session_state.jobs['Client_Code'] == target_acct]
     for _, job in my_jobs.iterrows():
         finances = calculate_advanced_billing(job['Job_ID'])
         st.write(f"**Work Order:** {job['Job_ID']} — {job['Description']}")
@@ -354,7 +395,11 @@ elif st.session_state.role == "Tech":
     st.header("🛠️ Repair Hero — Field Diagnostics")
     job_sel = st.selectbox("Active Work Order Location:", st.session_state.jobs['Job_ID'].tolist())
     camera_scan = st.camera_input("Capture Asset Serial Plate or Fault Screen")
-    vocal_notes = st.text_input("Diagnostic Notes:", placeholder="e.g., Carrier 48TC flashing error code 34, igniter not glowing...")
+    vocal_notes = st.text_input(
+        "Diagnostic Notes:",
+        value="",
+        placeholder="Enter unit model, fault code, or observed symptoms..."
+    )
     
     if st.button("Run AI Field Diagnostic"):
         if not vocal_notes.strip():
