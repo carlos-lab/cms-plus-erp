@@ -1,7 +1,5 @@
 import streamlit as st
 import pandas as pd
-import io
-import base64
 from google import genai
 from google.genai import types
 from google.genai.errors import ClientError
@@ -65,8 +63,9 @@ LEGAL_LITERATURE_FULL = """
 2. **Materials, Parts & Equipment — ALL SALES ARE FINAL:** All materials, consumables, replacement components, and equipment supplied by CMS Plus are **FINAL SALE** upon order/delivery. No returns, exchanges, or refunds are permitted on materials or equipment. Warranties on parts/equipment are limited strictly to the original manufacturer's warranty.
 3. **Labor & Workmanship Guarantee:** Payment adjustments, credits, or returns apply to **Labor Only** and are considered solely if CMS Plus management verifies direct damage caused by CMS Plus personnel or defective workmanship reported within 7 calendar days of service completion.
 4. **Dispute Resolution & Payment Terms:** All billing or scope disputes must be submitted in writing to CMS Plus LLC management for formal review prior to any payment withholding, chargeback, or return request. Standard invoices are **Net 3 Days** unless otherwise specified; a **$50.00 flat fee or 5.0% late penalty (whichever is greater)** applies automatically after 72 hours past due. Credit card settlements carry a **2.9% + $0.30** processing pass-through; returned checks or late cancellations (<24 hrs) incur a **$35.00** administrative fee.
-5. **Texas Trade & Regulatory Scope Disclosure:** Integrated mechanical, electrical control, lighting, plumbing maintenance, and building envelope repairs are performed as commercial facility maintenance and component-level troubleshooting in alignment with NEC, IPC, and OSHA 1910.147 / NFPA 70E standards. Any capital installations requiring municipal permitting under **TDLR** (Texas Dept. of Licensing & Regulation) or **TSBPE** (Texas State Board of Plumbing Examiners) are coordinated with an authorized Texas Master of Record.
-6. **Limitation of Liability & Indemnification:** Client agrees to provide safe site access, accurate hazard disclosures (including HIPAA, ESD, or LOTO isolation points), and hold CMS Plus harmless from pre-existing structural, roof, or mechanical defects not directly caused by CMS Plus negligence.
+5. **Service Window Labor Rate Schedule:** Standard Business Hours (Mon–Fri, 7:00 AM–6:00 PM) are billed at **$125.00/hr** (Commercial) or **$145.00/hr** (Industrial / Mission-Critical Data Center); After-Hours Service (Mon–Fri, 6:00 PM–7:00 AM) is billed at **$165.00/hr**; Weekend & Holiday Emergency Service (Sat–Sun & Holidays) is billed at **$185.00/hr**.
+6. **Texas Trade & Regulatory Scope Disclosure:** Integrated mechanical, electrical control, lighting, plumbing maintenance, and building envelope repairs are performed as commercial facility maintenance and component-level troubleshooting in alignment with NEC, IPC, and OSHA 1910.147 / NFPA 70E standards. Any capital installations requiring municipal permitting under **TDLR** (Texas Dept. of Licensing & Regulation) or **TSBPE** (Texas State Board of Plumbing Examiners) are coordinated with an authorized Texas Master of Record.
+7. **Limitation of Liability & Indemnification:** Client agrees to provide safe site access, accurate hazard disclosures (including HIPAA, ESD, or LOTO isolation points), and hold CMS Plus harmless from pre-existing structural, roof, or mechanical defects not directly caused by CMS Plus negligence.
 """
 
 st.markdown("""
@@ -230,7 +229,6 @@ def render_branded_form_header(doc_category: str, doc_id: str, status_badge: str
     c3.markdown(f"**Status:** `{status_badge}`")
 
 def store_uploaded_attachments(uploaded_files, record_key: str):
-    """Stores uploaded files, images, and videos in session_state for persistent viewing."""
     if 'attachments_vault' not in st.session_state:
         st.session_state.attachments_vault = {}
     if record_key not in st.session_state.attachments_vault:
@@ -291,7 +289,9 @@ if 'system_strategy' not in st.session_state:
         "Core Scope: On-site facility support (HVAC, electrical controls, plumbing maintenance, roof leak mitigation, "
         "high-bay LED/ballast lighting, ESD/HEPA cleanroom & industrial 5S sanitation). "
         "Operating Methodology: Automotive Lean Manufacturing (5S, TPM, task-assigned SOP/MOPs, Kaizen 5-Whys). "
-        "Base Pricing: 35% material markup ($125/hr Commercial Base, $145/hr Industrial / Mission-Critical & Surge, $165/hr Holiday Emergency)."
+        "Labor Rate Schedule: Standard Business Hours (Mon–Fri, 7:00 AM–6:00 PM) at $125/hr Commercial Base or $145/hr Industrial / Mission-Critical; "
+        "After-Hours (Mon–Fri, 6:00 PM–7:00 AM) at $165/hr; Weekend & Holiday Emergency Hours (Sat–Sun & Holidays) at $185/hr. "
+        "Materials Policy: 35% standard enterprise markup on all wholesale parts and materials."
     )
 
 if 'form_configs' not in st.session_state:
@@ -345,7 +345,7 @@ def init_data():
                 "Manual_Title": "Carrier 48TC Service & Maintenance Manual (48TC-4-16-01SM)",
                 "Manual_URL": "https://www.shareddocs.com/hvac/docs/1009/Public/0F/48TC-4-16-01SM.pdf",
                 "Tech_Manual_Notes": "R-410A charging charts, PremierLink/RTU-MP controls, quarterly return filter & outdoor air hood screen wash.",
-                "OEM_PM_Schedule": "• **Quarterly:** Replace return filters; wash outdoor air hood inlet screens; inspect belt tension.\n\n• **Semi-Annual:** Clean coils; verify economizer damper stroke; torque lugs.\n• **Annual:** Heat exchanger, gas pressure & compressor RLA audit."
+                "OEM_PM_Schedule": "• **Quarterly:** Replace return filters; wash outdoor air hood inlet screens; inspect belt tension.\n• **Semi-Annual:** Clean coils; verify economizer damper stroke; torque lugs.\n• **Annual:** Heat exchanger, gas pressure & compressor RLA audit."
             },
             {
                 "Asset_ID": "A102", "Prop_ID": "P002", "Name": "Data Hall Direct Expansion CRAC Unit",
@@ -354,7 +354,7 @@ def init_data():
                 "Manual_Title": "Vertiv Liebert DS Direct Expansion Guide (SL-18826)",
                 "Manual_URL": "https://www.vertiv.com/49a483/globalassets/products/thermal-management/room-cooling/liebert-ds-direct-expansion-cooling-system/liebert-ds-installer-user-manual-sl-18826.pdf",
                 "Tech_Manual_Notes": "iCOM controller predictive maintenance intervals, infrared humidifier flush, EC fan diagnostics, ESD protocol.",
-                "OEM_PM_Schedule": "• **Monthly:** Check iCOM differential pressure; flush humidifier pan; test condensate float.\n\n• **Quarterly:** Inspect EC plenum fans; check superheat/subcooling; test floor leak rope.\n• **Semi-Annual:** Clean outdoor condenser coils; torque high-voltage blocks (NFPA 70E)."
+                "OEM_PM_Schedule": "• **Monthly:** Check iCOM differential pressure; flush humidifier pan; test condensate float.\n• **Quarterly:** Inspect EC plenum fans; check superheat/subcooling; test floor leak rope.\n• **Semi-Annual:** Clean outdoor condenser coils; torque high-voltage blocks (NFPA 70E)."
             },
             {
                 "Asset_ID": "A103", "Prop_ID": "P003", "Name": "Server Room Heat Pump & Condensate System",
@@ -363,7 +363,7 @@ def init_data():
                 "Manual_Title": "Rheem Commercial Heat Pump Service Manual (92-103191-01)",
                 "Manual_URL": "https://resource.bakerdist.com/is/content/Watscocom/Gemaire/rheem_rpwl-120daz_article_1369225430094_en_ii.pdf",
                 "Tech_Manual_Notes": "75 VA transformer breaker, demand defrost board sequence, high/low pressure controls.",
-                "OEM_PM_Schedule": "• **Monthly (HIPAA Zone):** MERV-13 differential pressure check; inspect condensate pans & safety float.\n\n• **Quarterly:** Test defrost board & capacitors.\n• **Annual:** Full refrigerant subcooling & drain flush."
+                "OEM_PM_Schedule": "• **Monthly (HIPAA Zone):** MERV-13 differential pressure check; inspect condensate pans & safety float.\n• **Quarterly:** Test defrost board & capacitors.\n• **Annual:** Full refrigerant subcooling & drain flush."
             }
         ])
 
@@ -372,7 +372,7 @@ def init_data():
             {
                 "Quote_ID": "Q-2026-101", "Client_Code": "ACCT-DC-02", "Prop_ID": "P002",
                 "Vertical": "Gigawatt Data Center", "Trade": "Building Envelope, Roof Leak & ESD/HEPA Industrial Cleaning",
-                "Labor_Tier": "$145/hr — Industrial / Mission-Critical & Surge", "Hours": 12,
+                "Labor_Tier": "$145/hr — Standard Business Hours (Mon–Fri, 7:00 AM–6:00 PM • Industrial / Data Center)", "Hours": 12,
                 "Wholesale_Materials": 480.00, "Payment_Method": "ACH / Check ($0 Fee)", "Tax_Exempt": True,
                 "Scope_Summary": "Post-construction ULPA/HEPA particulate sweep & TPO roof flashing inspection for Phase 1 Data Hall.",
                 "Status": "Sent to Client", "Created_Date": str(date.today()), "Custom_Values": {}
@@ -388,9 +388,9 @@ def init_data():
                 "Trade": "HVAC & Mechanical", "Doc_Type": "SOP (Standard Operating Procedure)",
                 "Description": "Quarterly Carrier 48TC OEM PM & High-Bay LED Audit",
                 "SOP_MOP_Text": (
-                    "**SOP-MFG-48TC-01: Quarterly Rooftop HVAC & High-Bay Audit**\n\n"
-                    "1. **LOTO Isolation (OSHA 1910.147 / NFPA 70E):** Lock out rooftop disconnect & verify zero voltage.\n\n"
-                    "2. **OEM Filter & Hood Wash (Carrier 48TC-4-16-01SM):** Replace MERV-13 filters; wash permanent outdoor hood screens.\n\n"
+                    "**SOP-MFG-48TC-01: Quarterly Rooftop HVAC & High-Bay Audit**\n"
+                    "1. **LOTO Isolation (OSHA 1910.147 / NFPA 70E):** Lock out rooftop disconnect & verify zero voltage.\n"
+                    "2. **OEM Filter & Hood Wash (Carrier 48TC-4-16-01SM):** Replace MERV-13 filters; wash permanent outdoor hood screens.\n"
                     "3. **5S Sign-Off:** Clear roof deck, upload before/after photos & video walkthrough, restore power."
                 ),
                 "Labor_Hours": 4.0, "Labor_Rate": 145.0, "Wholesale_Materials": 100.0,
@@ -403,9 +403,9 @@ def init_data():
                 "Trade": "Building Envelope, Roof Leak & ESD/HEPA Industrial Cleaning", "Doc_Type": "MOP (Method of Procedure)",
                 "Description": "Data Hall Liebert DS-200 Monthly PM & ESD HEPA Sweep",
                 "SOP_MOP_Text": (
-                    "**MOP-DC-DS200-02: Live Data Hall CRAC PM & ESD Particulate Control**\n\n"
-                    "1. **NOC Check-In:** Confirm 2N redundant CRAC active; maintain 3-ft clearance from EPO buttons.\n\n"
-                    "2. **ESD & HEPA Sweep:** Wear grounded wrist/heel straps; vacuum cold aisles with ULPA/HEPA unit.\n\n"
+                    "**MOP-DC-DS200-02: Live Data Hall CRAC PM & ESD Particulate Control**\n"
+                    "1. **NOC Check-In:** Confirm 2N redundant CRAC active; maintain 3-ft clearance from EPO buttons.\n"
+                    "2. **ESD & HEPA Sweep:** Wear grounded wrist/heel straps; vacuum cold aisles with ULPA/HEPA unit.\n"
                     "3. **Vertiv DS-200 Check (SL-18826):** Check iCOM differential pressure, flush humidifier pan, test leak rope."
                 ),
                 "Labor_Hours": 5.0, "Labor_Rate": 145.0, "Wholesale_Materials": 166.67,
@@ -425,10 +425,10 @@ def init_data():
                 "Compensation_Band": "$32.00 – $44.00 / hr + On-Call Surge Bonus",
                 "Overview": (
                     "**Role Purpose:** Execute proactive preventative maintenance (PM), Lean 5S facility upkeep, and rapid root-cause diagnostics "
-                    "across automotive manufacturing plants, gigawatt data centers, medical plazas, hospitality, and retail centers.\n\n\n"
-                    "**Core Responsibilities:**\n\n"
-                    "- Follow task-assigned SOPs and live-environment MOPs with strict OSHA 1910.147 LOTO and NFPA 70E safety compliance.\n\n"
-                    "- Perform OEM-scheduled PMs on rooftop HVAC/CRAC systems, high-bay LED lighting/ballasts, commercial plumbing fixtures/condensate pumps, and TPO/EPDM roof flashing.\n\n"
+                    "across automotive manufacturing plants, gigawatt data centers, medical plazas, hospitality, and retail centers.\n\n"
+                    "**Core Responsibilities:**\n"
+                    "- Follow task-assigned SOPs and live-environment MOPs with strict OSHA 1910.147 LOTO and NFPA 70E safety compliance.\n"
+                    "- Perform OEM-scheduled PMs on rooftop HVAC/CRAC systems, high-bay LED lighting/ballasts, commercial plumbing fixtures/condensate pumps, and TPO/EPDM roof flashing.\n"
                     "- Capture serial plates, before/after photos, and video verification in the CMS Plus App for every completed work order."
                 ),
                 "Created_Date": str(date.today())
@@ -548,8 +548,8 @@ if st.session_state.role == "Admin":
             else:
                 with st.spinner("Updating logic..."):
                     prompt = (
-                        f"Current Strategy: {st.session_state.system_strategy}\n\n"
-                        f"Update it based on this instruction: {instruction}.\n\n"
+                        f"Current Strategy: {st.session_state.system_strategy}\n"
+                        f"Update it based on this instruction: {instruction}.\n"
                         "Return ONLY the updated strategy string."
                     )
                     updated_text = run_gemini(prompt, task_type="fast")
@@ -585,6 +585,13 @@ if st.session_state.role == "Admin":
         c2.metric("Dispatched Work Orders", len(st.session_state.jobs))
         c3.metric("Tracked Site Assets", len(st.session_state.equipment), delta="100% OEM Manuals")
         c4.metric("Role Descriptions", len(st.session_state.job_descriptions_db))
+
+        st.subheader("⏱️ Active Service Window & Labor Rate Schedule")
+        r1, r2, r3, r4 = st.columns(4)
+        r1.metric("Standard Business (Commercial)", "$125.00 / hr", "Mon–Fri • 7:00 AM–6:00 PM")
+        r2.metric("Standard Business (Industrial/DC)", "$145.00 / hr", "Mon–Fri • 7:00 AM–6:00 PM")
+        r3.metric("After-Hours Service", "$165.00 / hr", "Mon–Fri • 6:00 PM–7:00 AM")
+        r4.metric("Weekend & Holiday Emergency", "$185.00 / hr", "Sat–Sun & Holidays • 24/7")
 
         st.subheader("⚠️ Overdue Invoices & Auto Penalties")
         unpaid_jobs = st.session_state.jobs[st.session_state.jobs['Payment_Status'] == "Unpaid"]
@@ -626,10 +633,11 @@ if st.session_state.role == "Admin":
                 "ESD / HEPA Cleanroom & Industrial 5S Sanitation"
             ])
         with col2:
-            q_tier = st.selectbox("Labor Rate Tier", [
-                "$125/hr — Standard Commercial Base Rate",
-                "$145/hr — Industrial / Mission-Critical & Peak Surge",
-                "$165/hr — Holiday / After-Hours Emergency"
+            q_tier = st.selectbox("Service Window / Labor Rate Tier", [
+                "$125/hr — Standard Business Hours (Mon–Fri, 7:00 AM–6:00 PM • Commercial)",
+                "$145/hr — Standard Business Hours (Mon–Fri, 7:00 AM–6:00 PM • Industrial / Data Center)",
+                "$165/hr — After-Hours Service (Mon–Fri, 6:00 PM–7:00 AM)",
+                "$185/hr — Weekend & Holiday Emergency Hours (Sat–Sun & Holidays)"
             ])
             q_hours = st.number_input("Estimated Technician Hours", min_value=1.0, step=0.5, value=6.0)
             q_raw_mat = st.number_input("Wholesale Materials / Parts Cost ($)", min_value=0.0, step=25.0, value=250.0)
@@ -669,10 +677,10 @@ if st.session_state.role == "Admin":
             else:
                 with st.spinner("Generating branded commercial/industrial proposal..."):
                     prompt = (
-                        f"Operating Strategy: {st.session_state.system_strategy}\n\n"
-                        f"Create a formal commercial/industrial proposal for {q_client} ({q_vertical} — {q_trade}).\n\n"
-                        f"Scope: {q_scope}\n\n"
-                        f"Labor Tier: {q_tier}, Hours: {q_hours}, Wholesale Materials: ${q_raw_mat:.2f} (apply 35% markup).\n\n"
+                        f"Operating Strategy: {st.session_state.system_strategy}\n"
+                        f"Create a formal commercial/industrial proposal for {q_client} ({q_vertical} — {q_trade}).\n"
+                        f"Scope: {q_scope}\n"
+                        f"Service Window & Rate Tier: {q_tier}, Hours: {q_hours}, Wholesale Materials: ${q_raw_mat:.2f} (apply 35% markup).\n"
                         f"Include PM upsell recommendation: {q_cfg['include_pm_upsell']}. "
                         "Structure with Executive Summary, Lean 5S/Kaizen Execution Plan, Itemized Investment, and Next Steps."
                     )
@@ -702,7 +710,11 @@ if st.session_state.role == "Admin":
 
         st.subheader("📂 Saved Branded Quotes & Attached Media")
         for q_item in reversed(st.session_state.quotes_db):
-            rate_num = 145.0 if "145" in q_item["Labor_Tier"] else (165.0 if "165" in q_item["Labor_Tier"] else 125.0)
+            rate_num = (
+                185.0 if "185" in q_item["Labor_Tier"] else
+                165.0 if "165" in q_item["Labor_Tier"] else
+                145.0 if "145" in q_item["Labor_Tier"] else 125.0
+            )
             est_tot = (rate_num * q_item["Hours"]) + (q_item["Wholesale_Materials"] * 1.35)
             with st.expander(f"{q_item['Quote_ID']} | {q_item['Client_Code']} — {q_item['Vertical']} | Est. Total: ${est_tot:,.2f}"):
                 st.write(f"**Trade System:** {q_item['Trade']} | **Labor Tier:** {q_item['Labor_Tier']} ({q_item['Hours']} hrs)")
@@ -738,7 +750,7 @@ if st.session_state.role == "Admin":
                 "Standard Preventative Maintenance (Scheduled)",
                 "High — Operational Impact",
                 "Mission-Critical (2N Live Data Center / Plant Line)",
-                "Emergency Surge Response (24/7)"
+                "After-Hours / Weekend Emergency Response (24/7)"
             ])
             wo_doc_type = st.selectbox("Required Procedure Standard", [
                 "SOP (Standard Operating Procedure)",
@@ -748,7 +760,17 @@ if st.session_state.role == "Admin":
 
         c_fin1, c_fin2, c_fin3 = st.columns(3)
         with c_fin1:
-            wo_rate = st.selectbox("Billing Labor Rate ($/hr)", [125.0, 145.0, 165.0])
+            wo_rate_label = st.selectbox("Service Window & Billing Rate", [
+                "$125.00/hr — Standard Business Hours (Mon–Fri 7am–6pm • Commercial)",
+                "$145.00/hr — Standard Business Hours (Mon–Fri 7am–6pm • Industrial / Data Center)",
+                "$165.00/hr — After-Hours Service (Mon–Fri 6pm–7am)",
+                "$185.00/hr — Weekend & Holiday Emergency (Sat–Sun & Holidays)"
+            ])
+            wo_rate = (
+                185.0 if "185" in wo_rate_label else
+                165.0 if "165" in wo_rate_label else
+                145.0 if "145" in wo_rate_label else 125.0
+            )
         with c_fin2:
             wo_hours = st.number_input("Scheduled Labor Hours", min_value=1.0, step=0.5, value=4.0)
         with c_fin3:
@@ -783,10 +805,10 @@ if st.session_state.role == "Admin":
                 asset_row = st.session_state.equipment[st.session_state.equipment['Asset_ID'] == wo_asset].iloc[0]
                 with st.spinner("Generating OEM-aligned SOP/MOP..."):
                     sop_prompt = (
-                        f"Create a formal {wo_doc_type} for Cleaning & Maintenance Solutions Plus LLC.\n\n"
-                        f"Work Order: {wo_desc} | Trade: {wo_trade} | Priority: {wo_priority}\n\n"
-                        f"Equipment: {asset_row['Brand']} {asset_row['Model']} ({asset_row['Name']})\n\n"
-                        f"OEM Manual Reference: {asset_row['Manual_Title']} — {asset_row['Tech_Manual_Notes']}\n\n"
+                        f"Create a formal {wo_doc_type} for Cleaning & Maintenance Solutions Plus LLC.\n"
+                        f"Work Order: {wo_desc} | Trade: {wo_trade} | Priority: {wo_priority}\n"
+                        f"Equipment: {asset_row['Brand']} {asset_row['Model']} ({asset_row['Name']})\n"
+                        f"OEM Manual Reference: {asset_row['Manual_Title']} — {asset_row['Tech_Manual_Notes']}\n"
                         "Include: (1) PPE & OSHA 1910.147 LOTO / NFPA 70E safety isolation, "
                         "(2) Numbered step-by-step checklist, (3) Kaizen 5-Whys root-cause check & backout steps, "
                         "and (4) 5S verification & photo/video closeout."
@@ -817,14 +839,14 @@ if st.session_state.role == "Admin":
                 }
                 st.session_state.jobs = pd.concat([st.session_state.jobs, pd.DataFrame([new_wo])], ignore_index=True)
                 st.session_state.draft_sop_mop = ""
-                st.success(f"Work Order {new_wo_id} dispatched to {wo_tech} (${calc_rev:,.2f})!")
+                st.success(f"Work Order {new_wo_id} dispatched to {wo_tech} (${calc_rev:,.2f} @ ${wo_rate:.2f}/hr)!")
 
         render_legal_literature_box(wo_cfg["extra_legal_clauses"])
 
         st.subheader("📂 Dispatched Work Orders & Attached Field Media")
         for _, jrow in st.session_state.jobs.iterrows():
             with st.expander(f"{jrow['Job_ID']} | {jrow['Description']} → {jrow['Assigned_Tech']} [{jrow['Status']}]"):
-                st.markdown(f"**Priority:** {jrow.get('Priority', 'Standard')} | **Trade:** {jrow.get('Trade', 'MEP')} | **PO #:** `{jrow.get('PO_Number', 'N/A')}`")
+                st.markdown(f"**Priority:** {jrow.get('Priority', 'Standard')} | **Trade:** {jrow.get('Trade', 'MEP')} | **Rate:** `${float(jrow.get('Labor_Rate', 125.0)):.2f}/hr` | **PO #:** `{jrow.get('PO_Number', 'N/A')}`")
                 st.markdown(jrow['SOP_MOP_Text'])
                 render_attachments_gallery(jrow['Job_ID'])
 
@@ -863,7 +885,7 @@ if st.session_state.role == "Admin":
                 "Salaried Operations Supervisor + Performance Bonus"
             ])
             jd_schedule = st.selectbox("Shift & Dispatch Schedule", [
-                "Standard Day Shift (Mon–Fri) + Rotating Surge On-Call",
+                "Standard Business Hours (Mon–Fri) + Rotating After-Hours/Weekend On-Call",
                 "2nd / 3rd Shift Plant & Retail Support",
                 "24/7 Mission-Critical Data Center Shift Rotation"
             ])
@@ -896,9 +918,9 @@ if st.session_state.role == "Admin":
             else:
                 with st.spinner("Drafting branded job description..."):
                     jd_prompt = (
-                        f"Draft a comprehensive, professional Job Description for Cleaning & Maintenance Solutions Plus LLC (CMS Plus).\n\n"
-                        f"Role Title: {jd_title} | Department: {jd_dept} | Trade: {jd_trade}\n\n"
-                        f"Clearance/Safety: {jd_clearance} | Schedule: {jd_schedule} | Focus: {jd_notes}\n\n"
+                        f"Draft a comprehensive, professional Job Description for Cleaning & Maintenance Solutions Plus LLC (CMS Plus).\n"
+                        f"Role Title: {jd_title} | Department: {jd_dept} | Trade: {jd_trade}\n"
+                        f"Clearance/Safety: {jd_clearance} | Schedule: {jd_schedule} | Focus: {jd_notes}\n"
                         "Include: Role Purpose, Automotive Lean 5S & Kaizen Daily Expectations, Technical & Safety Duties, "
                         "and Required Certifications/Physical Standards."
                     )
@@ -969,17 +991,32 @@ if st.session_state.role == "Admin":
 
         fin = calculate_advanced_billing(sel_job)
         l_hrs = float(j_row.get('Labor_Hours', 4.0))
-        l_rate = float(j_row.get('Labor_Rate', 125.0))
+        default_rate = float(j_row.get('Labor_Rate', 125.0))
+        rate_options = [
+            "$125.00/hr — Standard Business Hours (Mon–Fri 7am–6pm • Commercial)",
+            "$145.00/hr — Standard Business Hours (Mon–Fri 7am–6pm • Industrial / Data Center)",
+            "$165.00/hr — After-Hours Service (Mon–Fri 6pm–7am)",
+            "$185.00/hr — Weekend & Holiday Emergency (Sat–Sun & Holidays)"
+        ]
+        default_idx = 3 if default_rate >= 185 else (2 if default_rate >= 165 else (1 if default_rate >= 145 else 0))
+        inv_rate_sel = st.selectbox("Billed Service Window Rate Tier", rate_options, index=default_idx)
+        l_rate = (
+            185.0 if "185" in inv_rate_sel else
+            165.0 if "165" in inv_rate_sel else
+            145.0 if "145" in inv_rate_sel else 125.0
+        )
+
         w_mat = float(j_row.get('Wholesale_Materials', 0.0))
         mat_billed = w_mat * 1.35
         labor_billed = l_hrs * l_rate
-        cc_fee = fin['CC_Fee'] if inv_pay_method.startswith("Credit Card") else 0.0
-        late_fee = fin['Late_Fee'] if inv_cfg["auto_72hr_late_fee"] else 0.0
-        grand_total = labor_billed + mat_billed + cc_fee + late_fee
+        recalc_base = labor_billed + mat_billed
+        cc_fee = ((recalc_base * 0.029) + 0.30) if inv_pay_method.startswith("Credit Card") else 0.0
+        late_fee = (max(50.00, recalc_base * 0.05) if (fin['Days_Overdue'] > 3 and j_row['Payment_Status'] == 'Unpaid' and inv_cfg["auto_72hr_late_fee"]) else 0.0)
+        grand_total = recalc_base + cc_fee + late_fee
 
         st.markdown("### 📊 Itemized Service & Materials Breakdown")
         line_items = pd.DataFrame([
-            {"Line": "01", "Description": f"Technical Field Labor — {j_row['Description']}", "Qty / Hrs": f"{l_hrs:.1f} hrs", "Unit Rate": f"${l_rate:,.2f}", "Amount": f"${labor_billed:,.2f}"},
+            {"Line": "01", "Description": f"Technical Field Labor ({inv_rate_sel.split('—')[1].strip()}) — {j_row['Description']}", "Qty / Hrs": f"{l_hrs:.1f} hrs", "Unit Rate": f"${l_rate:,.2f}", "Amount": f"${labor_billed:,.2f}"},
             {"Line": "02", "Description": "Commercial Parts & Materials (Includes 35% Enterprise Markup)", "Qty / Hrs": "1 Lot", "Unit Rate": f"${mat_billed:,.2f}", "Amount": f"${mat_billed:,.2f}"},
             {"Line": "03", "Description": "Payment Processing Pass-Through (2.9% + $0.30 if Card)", "Qty / Hrs": "1", "Unit Rate": f"${cc_fee:,.2f}", "Amount": f"${cc_fee:,.2f}"},
             {"Line": "04", "Description": f"72-Hour Overdue Late Fee ({fin['Days_Overdue']} days past due)", "Qty / Hrs": "1", "Unit Rate": f"${late_fee:,.2f}", "Amount": f"${late_fee:,.2f}"}
@@ -987,7 +1024,7 @@ if st.session_state.role == "Admin":
         st.table(line_items)
 
         m1, m2, m3 = st.columns(3)
-        m1.metric("Labor & Marked-Up Materials", f"${labor_billed + mat_billed:,.2f}")
+        m1.metric("Labor & Marked-Up Materials", f"${recalc_base:,.2f}")
         m2.metric("Fees & Late Penalties", f"${cc_fee + late_fee:,.2f}")
         m3.metric("TOTAL BALANCE DUE", f"${grand_total:,.2f}")
 
@@ -1038,14 +1075,14 @@ if st.session_state.role == "Admin":
                 else:
                     with st.spinner(f"Retrieving {a_brand} {a_model} OEM manual specs & PM schedule..."):
                         pm_prompt = (
-                            f"For a commercial/industrial {a_brand} {a_model} ({a_name}):\n\n"
-                            "Provide two clearly separated sections:\n\n"
-                            "SECTION 1 - TECH_MANUAL_NOTES: Key technical service specs, refrigerant/electrical notes, critical pressure/torque limits, and troubleshooting checkpoints.\n\n"
+                            f"For a commercial/industrial {a_brand} {a_model} ({a_name}):\n"
+                            "Provide two clearly separated sections:\n"
+                            "SECTION 1 - TECH_MANUAL_NOTES: Key technical service specs, refrigerant/electrical notes, critical pressure/torque limits, and troubleshooting checkpoints.\n"
                             "SECTION 2 - OEM_PM_SCHEDULE: Complete customer-ready Preventative Maintenance (PM) schedule broken down by Monthly, Quarterly, Semi-Annual, and Annual intervals."
                         )
                         ai_asset_data = run_gemini(pm_prompt, task_type="reasoning")
                         tech_notes = "Standard OEM diagnostic & LOTO service procedures on file."
-                        pm_sched = "• **Quarterly:** Filter & belt inspection.\n\n• **Semi-Annual:** Coil cleaning & torque check.\n• **Annual:** Full OEM audit."
+                        pm_sched = "• **Quarterly:** Filter & belt inspection.\n• **Semi-Annual:** Coil cleaning & torque check.\n• **Annual:** Full OEM audit."
                         if ai_asset_data and "SECTION 2" in ai_asset_data:
                             parts = ai_asset_data.split("SECTION 2")
                             tech_notes = parts[0].replace("SECTION 1 - TECH_MANUAL_NOTES:", "").strip()
@@ -1133,7 +1170,7 @@ if st.session_state.role == "Admin":
             with st.spinner("Analyzing form workflow with Lean Kaizen principles..."):
                 imp_prompt = (
                     f"Analyze the CMS Plus LLC '{target_form}' form (current custom fields: {cfg['custom_fields']}, "
-                    f"extra clauses: {cfg['extra_legal_clauses']}). Goal: {improvement_goal or 'Maximize clarity, legal protection, and conversion'}.\n\n"
+                    f"extra clauses: {cfg['extra_legal_clauses']}). Goal: {improvement_goal or 'Maximize clarity, legal protection, and conversion'}.\n"
                     "Suggest 4 specific, high-impact improvements (new dropdowns, fields, media checklists, or legal protections) tailored for South Texas commercial/industrial maintenance."
                 )
                 advice = run_gemini(imp_prompt, task_type="reasoning")
